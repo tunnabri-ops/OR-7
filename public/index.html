@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OR-7 studio — operations-research solvers</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2563eb; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 1080px; padding: 20px; line-height: 1.45; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { opacity: .75; margin: 0 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+  label { display: grid; gap: 4px; font-size: .85rem; }
+  select, input, button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  textarea { width: 100%; min-height: 320px; font-family: ui-monospace, monospace; font-size: .82rem; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; box-sizing: border-box; }
+  pre { white-space: pre-wrap; word-break: break-word; border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-height: 320px; margin: 0; font-size: .82rem; overflow: auto; }
+  #summary { font-weight: 600; margin: 14px 0 6px; }
+  #error { color: #dc2626; min-height: 1.2em; }
+  canvas { width: 100%; height: 300px; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; display: none; }
+  .badge { border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-size: .78rem; }
+</style>
+</head>
+<body>
+<h1>OR-7 studio</h1>
+<p class="sub">Routing, scheduling, packing, assignment and flow problems — solved locally, exact where the size allows. Pick a type, edit the JSON, solve.</p>
+<div class="row">
+  <label>Problem type <select id="type"></select></label>
+  <label>Seed <input id="seed" type="number" value="42" style="width:90px"></label>
+  <label>Size <input id="size" type="number" value="12" min="3" max="200" style="width:90px"></label>
+  <button id="example">Random example</button>
+  <button id="solve" class="primary">Solve</button>
+  <span id="badge" class="badge" hidden></span>
+</div>
+<div class="grid">
+  <textarea id="problem" spellcheck="false" aria-label="Problem JSON"></textarea>
+  <pre id="result">Press “Random example”, then “Solve”.</pre>
+</div>
+<p id="summary"></p>
+<p id="error"></p>
+<canvas id="plot" width="1000" height="560"></canvas>
+<script>
+const $ = (id) => document.getElementById(id);
+let lastProblem = null, lastResult = null;
+
+async function loadTypes() {
+  const { types } = await (await fetch("/api/types")).json();
+  $("type").innerHTML = types.map((t) => `<option>${t}</option>`).join("");
+  await loadExample();
+}
+async function loadExample() {
+  const q = new URLSearchParams({ type: $("type").value, seed: $("seed").value, size: $("size").value });
+  const data = await (await fetch("/api/example?" + q)).json();
+  if (data.error) return showError(data.error);
+  $("problem").value = JSON.stringify(data.problem, null, 2);
+  await solve();
+}
+async function solve() {
+  showError("");
+  let problem;
+  try { problem = JSON.parse($("problem").value); }
+  catch (e) { return showError("JSON parse error: " + e.message); }
+  const res = await fetch("/api/solve", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(problem) });
+  const data = await res.json();
+  if (data.error) return showError(data.error);
+  lastProblem = problem; lastResult = data.result;
+  $("summary").textContent = data.summary;
+  $("badge").hidden = false;
+  $("badge").textContent = data.result.optimal ? "proven optimal" : "heuristic — " + data.result.method;
+  $("result").textContent = JSON.stringify(data.result, null, 2);
+  draw();
+}
+function showError(msg) { $("error").textContent = msg; }
+function draw() {
+  const canvas = $("plot"), ctx = canvas.getContext("2d");
+  const pts = lastProblem?.points;
+  if (!pts || !lastResult || !["tsp", "vrp"].includes(lastResult.type)) { canvas.style.display = "none"; return; }
+  canvas.style.display = "block";
+  const pad = 40, W = canvas.width, H = canvas.height;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const sx = (W - 2 * pad) / Math.max(1, Math.max(...xs) - Math.min(...xs));
+  const sy = (H - 2 * pad) / Math.max(1, Math.max(...ys) - Math.min(...ys));
+  const X = (p) => pad + (p.x - Math.min(...xs)) * sx;
+  const Y = (p) => H - pad - (p.y - Math.min(...ys)) * sy;
+  ctx.clearRect(0, 0, W, H);
+  const colours = ["#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed", "#db2777"];
+  const routes = lastResult.type === "tsp" ? [lastResult.tour] : lastResult.routes.map((r) => [0, ...r.stops, 0]);
+  routes.forEach((route, ri) => {
+    ctx.strokeStyle = colours[ri % colours.length]; ctx.lineWidth = 2; ctx.beginPath();
+    route.forEach((idx, i) => { const p = pts[idx]; i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p)); });
+    if (lastResult.type === "tsp") ctx.closePath();
+    ctx.stroke();
+  });
+  pts.forEach((p, i) => {
+    ctx.fillStyle = i === 0 ? "#dc2626" : "#2563eb";
+    ctx.beginPath(); ctx.arc(X(p), Y(p), i === 0 ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#888"; ctx.font = "13px system-ui"; ctx.fillText(String(i), X(p) + 8, Y(p) - 6);
+  });
+}
+$("example").onclick = loadExample;
+$("solve").onclick = solve;
+$("type").onchange = loadExample;
+loadTypes();
+</script>
+</body>
+</html>
