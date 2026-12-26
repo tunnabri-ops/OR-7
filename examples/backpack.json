@@ -1,0 +1,56 @@
+{
+  "type": "knapsack",
+  "capacity": 40,
+  "items": [
+    {
+      "name": "item-0",
+      "weight": 4,
+      "value": 4
+    },
+    {
+      "name": "item-1",
+      "weight": 9,
+      "value": 9
+    },
+    {
+      "name": "item-2",
+      "weight": 6,
+      "value": 2
+    },
+    {
+      "name": "item-3",
+      "weight": 7,
+      "value": 5
+    },
+    {
+      "name": "item-4",
+      "weight": 14,
+      "value": 40
+    },
+    {
+      "name": "item-5",
+      "weight": 13,
+      "value": 20
+    },
+    {
+      "name": "item-6",
+      "weight": 10,
+      "value": 35
+    },
+    {
+      "name": "item-7",
+      "weight": 9,
+      "value": 4
+    },
+    {
+      "name": "item-8",
+      "weight": 3,
+      "value": 39
+    },
+    {
+      "name": "item-9",
+      "weight": 14,
+      "value": 36
+    }
+  ]
+}

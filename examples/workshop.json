@@ -1,0 +1,66 @@
+{
+  "type": "schedule",
+  "machines": 3,
+  "jobs": [
+    {
+      "name": "job-0",
+      "duration": 3,
+      "due": 7,
+      "weight": 3
+    },
+    {
+      "name": "job-1",
+      "duration": 3,
+      "due": 16,
+      "weight": 1
+    },
+    {
+      "name": "job-2",
+      "duration": 5,
+      "due": 8,
+      "weight": 5
+    },
+    {
+      "name": "job-3",
+      "duration": 10,
+      "due": 30,
+      "weight": 3
+    },
+    {
+      "name": "job-4",
+      "duration": 7,
+      "due": 30,
+      "weight": 3
+    },
+    {
+      "name": "job-5",
+      "duration": 1,
+      "due": 9,
+      "weight": 5
+    },
+    {
+      "name": "job-6",
+      "duration": 10,
+      "due": 31,
+      "weight": 3
+    },
+    {
+      "name": "job-7",
+      "duration": 2,
+      "due": 21,
+      "weight": 2
+    },
+    {
+      "name": "job-8",
+      "duration": 10,
+      "due": 29,
+      "weight": 1
+    },
+    {
+      "name": "job-9",
+      "duration": 9,
+      "due": 19,
+      "weight": 1
+    }
+  ]
+}
